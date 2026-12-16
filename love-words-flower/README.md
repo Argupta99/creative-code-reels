@@ -10,11 +10,15 @@ There is no flower mesh anywhere. Every petal, sepal, leaf, the stem and the spi
 ```bash
 npm start              # installs, then starts Vite and opens the browser
 npm run dev            # dev server only
+npm run build          # production build in dist/
 npm run build:single   # one self-contained HTML file in dist-single/
 ```
 
-There's no on-screen UI. After the 30-second sequence you can drag to orbit and scroll to zoom. Press **R** to replay.
-Dev-only URL helpers: `?seek=18&pause` freezes a moment, and `&view=radius,azimuth,elevation,targetY` sets the camera.
+Vercel: set the project Root Directory to `love-words-flower`. Vite is detected automatically; Build Command `npm run build` and Output Directory `dist`. `vercel.json` adds long-lived asset caching.
+
+After the 30-second sequence you can drag to orbit and scroll to zoom. On a phone, tap anywhere or the skip chip to reach the bloom immediately. Press **R** or the ↺ button to replay.
+A faint ♡ in the corner opens the language search; click it or press **/** to search. Its sentences light up across the flower and the phrase appears below. **Esc** clears it. On touch devices the search opens as a bottom sheet and the keyboard appears only after you tap the field.
+Dev-only URL helpers: `?seek=18&pause` freezes a moment, `&view=radius,azimuth,elevation,targetY` sets the camera, `?fps` shows a hidden frame-rate readout, and `?quality=low|medium|high` forces a quality tier.
 
 ## Structure
 
@@ -26,8 +30,10 @@ src/
     TypographyFlower.jsx          all sentences: one instanced geometry, 2 draw calls
     ReflectiveFloor.jsx           real planar reflection (drei MeshReflectorMaterial) + contact shadows
     ParticleSystem.jsx            fine floating light motes
-    CameraController.jsx          scripted cinematography, then OrbitControls
+    CameraController.jsx          scripted cinematography, then OrbitControls and the drift toward a chosen language
+    LanguagePicker.jsx            the hidden language search and the large phrase
   animations/growthTimeline.js    the 30 s GSAP timeline (flower + camera in one)
+  animations/languageHighlight.js dimming and the wave of light for a chosen language
   shaders/wordShaders.js          flight, assembly, unfolding, bending, growth, sway, lighting
   utils/
     languageData.json             117 verified translations
@@ -52,6 +58,6 @@ troika doesn't apply full OpenType shaping to Indic and Southeast Asian scripts,
 
 ## Tuning
 - Petal count, shape and opening: the `NP` loop in `petalCoordinates.js` (`phi` / `bend` are bud→bloom angles)
-- Density: `buildFlower(..., { density })` in `App.jsx` (phones use 0.6 automatically)
+- Density: `buildFlower(..., { density })` in `App.jsx`, driven by the quality tiers in `src/utils/device.js`
 - Timing and camera: `growthTimeline.js`
 - Mirror: `ReflectiveFloor.jsx` (`mixStrength`, `blur`, `mixBlur`)
