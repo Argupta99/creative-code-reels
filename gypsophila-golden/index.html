@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Golden gypsophila · @arpita_techai</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: system-ui, sans-serif; }
+  #ui { position: fixed; left: 12px; top: 12px; z-index: 2; }
+  button { background: #1a140c; color: #ffd98a; border: 1px solid #5c4628; border-radius: 8px; padding: 7px 12px; font-size: 13px; cursor: pointer; }
+  #credit { position: fixed; right: 12px; bottom: 10px; color: #e8dcc6; font-size: 12px; opacity: .55; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="ui"><button id="replay">🌸 Grow it again</button></div>
+<div id="credit">made by @arpita_techai</div>
+<script type="module">
+// Golden gypsophila (baby's breath): a stem grows, branches split off it, thousands of tiny flowers open from the bottom up,
+// one warm golden light from the left, a glossy black floor that reflects it, golden pollen, and a slow 360° turn.
+// Drag to look around, scroll to zoom. by @arpita_techai — a simple starter version, change anything you like.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+// ---------------------------------------------------------------- settings
+const FLOWER_COLOURS = [0xffffff, 0xfff4f8, 0xf6b8cf, 0xf09ab8, 0xc9a8f0, 0xb08ee8];   // white, blush, pink, lilac
+const STEM_HEIGHT = 2.2;        // how tall the main stem is
+const BRANCHES = 34;            // branches coming off the stem
+const FLOWERS_PER_TIP = 34;     // tiny flowers at the end of each twig
+const GROW_TIME = 4.5;          // seconds for the stem and branches to grow
+const BLOOM_TIME = 3.0;         // seconds for the flowers to open, bottom to top
+const LIGHT_COLOUR = 0xffc98a;  // the golden light
+
+// ---------------------------------------------------------------- scene
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x000000);
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.05, 100);
+camera.position.set(0, 1.6, 6.2);
+const controls = new OrbitControls(camera, renderer.domElement); controls.target.set(0, 1.5, 0); controls.enableDamping = true;
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.55, 0.5, 0.75));
+composer.addPass(new OutputPass());
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
+
+// one warm light from the left (it makes the golden rim), a faint cool fill so the dark side is not empty
+const sun = new THREE.DirectionalLight(LIGHT_COLOUR, 2.6); sun.position.set(-5, 2.5, 1.5); scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xb8b0e0, 0x000000, 0.55));
+
+// glossy black floor: a mirror, with a dark veil on top so the reflection fades
+const mirror = new Reflector(new THREE.CircleGeometry(8, 64), { textureWidth: innerWidth, textureHeight: innerHeight, color: 0x777777 });
+mirror.rotation.x = -Math.PI / 2; scene.add(mirror);
+const veil = new THREE.Mesh(new THREE.CircleGeometry(8, 64), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45 }));
+veil.rotation.x = -Math.PI / 2; veil.position.y = 0.002; scene.add(veil);
+
+// ---------------------------------------------------------------- the plant
+const plant = new THREE.Group(); scene.add(plant);
+const stemMat = new THREE.MeshStandardMaterial({ color: 0x5f8f4a, roughness: 0.6 });
+const growing = [];   // every stem/branch: its mesh, when it starts growing, how long it takes
+function tube(points, radius, start, dur) {
+  const path = new THREE.CatmullRomCurve3(points), geo = new THREE.TubeGeometry(path, 40, radius, 6, false);
+  const mesh = new THREE.Mesh(geo, stemMat); mesh.geometry.setDrawRange(0, 0); plant.add(mesh);
+  growing.push({ mesh, start, dur, total: geo.index.count }); return path;
+}
+const stem = tube([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.03, STEM_HEIGHT * 0.5, 0.02), new THREE.Vector3(-0.02, STEM_HEIGHT, 0)], 0.018, 0, GROW_TIME * 0.45);
+
+// a tiny five-petal flower, used thousands of times (instancing)
+const petal = new THREE.Shape(); for (let i = 0; i <= 50; i++) { const a = i / 50 * Math.PI * 2, r = 0.5 + 0.5 * Math.abs(Math.cos(a * 2.5)); petal.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+const flowerGeo = new THREE.ShapeGeometry(petal); flowerGeo.scale(0.026, 0.026, 0.026);
+const flowers = []; const tips = [];
+for (let b = 0; b < BRANCHES; b++) {
+  const u = b / (BRANCHES - 1), y = STEM_HEIGHT * (0.45 + 0.5 * u), ang = b * 2.399;
+  const len = 0.9 * (1 - u * 0.55) * (0.8 + Math.random() * 0.4), dir = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang));
+  const p0 = stem.getPoint(y / STEM_HEIGHT), start = GROW_TIME * (0.3 + 0.5 * u);
+  const p1 = p0.clone().addScaledVector(dir, len * 0.5).add(new THREE.Vector3(0, len * 0.55, 0));
+  const p2 = p0.clone().addScaledVector(dir, len).add(new THREE.Vector3(0, len * 0.75, 0));
+  tube([p0, p1, p2], 0.007, start, GROW_TIME * 0.3);
+  for (let k = 0; k < 5; k++) {   // twigs at the end of each branch, each with a little cloud of flowers
+    const tip = p2.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.35, Math.random() * 0.25, (Math.random() - 0.5) * 0.35));
+    tube([p1.clone().lerp(p2, 0.6), tip], 0.0035, start + GROW_TIME * 0.25, GROW_TIME * 0.15);
+    tips.push(tip);
+  }
+}
+for (const tip of tips) for (let f = 0; f < FLOWERS_PER_TIP; f++) {
+  const p = tip.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(Math.random() * 0.13));
+  flowers.push({ p, open: GROW_TIME + BLOOM_TIME * (p.y / (STEM_HEIGHT * 1.9)) + Math.random() * 0.5, s: 0.7 + Math.random() * 0.6,
+    rot: new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6), c: FLOWER_COLOURS[Math.floor(Math.random() * FLOWER_COLOURS.length)] });
+}
+const bloomMesh = new THREE.InstancedMesh(flowerGeo, new THREE.MeshStandardMaterial({ roughness: 0.55, side: THREE.DoubleSide, emissive: 0x1a1420, emissiveIntensity: 0.5 }), flowers.length);
+flowers.forEach((f, i) => bloomMesh.setColorAt(i, new THREE.Color(f.c))); plant.add(bloomMesh);
+
+// ---------------------------------------------------------------- golden pollen, rising from the lit side once it is in bloom
+const NP = 400, pollenPos = new Float32Array(NP * 3), pollen = [];
+for (let i = 0; i < NP; i++) pollen.push({ x: -0.9 + Math.random() * 0.8, y: 1.6 + Math.random() * 1.6, z: (Math.random() - 0.5) * 1.2, v: 0.1 + Math.random() * 0.25, life: 2 + Math.random() * 3, born: Math.random() * 5 });
+const pollenGeo = new THREE.BufferGeometry(); pollenGeo.setAttribute('position', new THREE.BufferAttribute(pollenPos, 3));
+const dot = document.createElement('canvas'); dot.width = dot.height = 32; const dx = dot.getContext('2d'); const dg = dx.createRadialGradient(16, 16, 0, 16, 16, 16);
+dg.addColorStop(0, 'rgba(255,220,150,1)'); dg.addColorStop(1, 'rgba(255,170,60,0)'); dx.fillStyle = dg; dx.fillRect(0, 0, 32, 32);
+const pollenMat = new THREE.PointsMaterial({ size: 0.04, map: new THREE.CanvasTexture(dot), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+scene.add(new THREE.Points(pollenGeo, pollenMat));
+
+// ---------------------------------------------------------------- animate
+let t0 = performance.now(); document.getElementById('replay').onclick = () => { t0 = performance.now(); plant.rotation.y = 0; };
+const m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3();
+renderer.setAnimationLoop(() => {
+  const t = (performance.now() - t0) / 1000;
+  for (const g of growing) { const k = Math.min(1, Math.max(0, (t - g.start) / g.dur)); g.mesh.geometry.setDrawRange(0, Math.floor(g.total * k / 6) * 6); }
+  flowers.forEach((f, i) => { const k = Math.min(1, Math.max(0, (t - f.open) / 0.6)), s = f.s * (k <= 0 ? 0.0001 : 1 - Math.pow(1 - k, 3));
+    q.setFromEuler(f.rot); m.compose(f.p, q, one.set(s, s, s)); bloomMesh.setMatrixAt(i, m); });
+  bloomMesh.instanceMatrix.needsUpdate = true;
+  const done = GROW_TIME + BLOOM_TIME;
+  if (t > done) plant.rotation.y += 0.004;                          // the slow 360° turn
+  pollenMat.opacity = Math.min(0.9, Math.max(0, (t - done + 0.5) / 1.5));
+  pollen.forEach((p, i) => { const a = ((t - p.born) % p.life + p.life) % p.life; pollenPos.set([p.x + Math.sin(a * 2 + i) * 0.05, p.y + a * p.v, p.z], i * 3); });
+  pollenGeo.attributes.position.needsUpdate = true;
+  controls.update(); composer.render();
+});
+</script>
+</body>
+</html>
