@@ -2,7 +2,9 @@
 // lands it on its petal/leaf/stem guide, unfolds it about its hinge, bends it onto the
 // surface, carries the head up the growing stem and lights it. Two passes share it:
 //   SOLID — the sentences themselves (alpha-to-coverage glyphs)
-//   GLOW  — a faint additive trail on sentences while they travel
+//   GLOW  — a faint additive trail on sentences while they travel, and a halo on a chosen language
+//
+// Picking a language uses two slots (x, y) so one can fade out while the next one spreads.
 
 const vertex = /* glsl */ `
   attribute vec3 iPos0, iPos1, iTan0, iTan1, iNrm0, iNrm1, iHinge;
@@ -10,11 +12,13 @@ const vertex = /* glsl */ `
 
   uniform float uTime, uGrow, uAssemble, uBudScale, uBloom, uLeaf, uLeafOpen, uSway;
   uniform vec3 uB0, uB1, uB2, uB3, uHeadBase;
+  uniform float uFocus;
+  uniform vec2 uPickId, uPickWave, uPickFade;
 
   varying vec2 vUv;
   varying vec4 vRect;
   varying vec3 vColor;
-  varying float vVis, vFly;
+  varying float vVis, vFly, vLit;
 
   vec3 bez(float t) {
     float s = 1.0 - t;
@@ -84,7 +88,16 @@ const vertex = /* glsl */ `
     vec3 bill = (camRight * p.x * len + camUp * p.y * h) * mix(0.35, 1.0, e);
     vec3 wp = pos + mix(bill, surf, settle);
 
+    // ---- the chosen language: a wave that leaves the heart of the bloom and runs down the stem
+    float reach = distance(target, bez(uGrow) + vec3(0.0, 0.6, 0.0)) / 7.0;
+    vec2 hit = vec2(1.0) - step(vec2(0.5), abs(vec2(iMeta.w) - uPickId));
+    vec2 wave = smoothstep(vec2(reach), vec2(reach + 0.16), uPickWave * 1.2);
+    vec2 slots = hit * wave * uPickFade;
+    float lit = max(slots.x, slots.y);
+    wp += (N * 0.025 + surf * 0.35) * lit;   // lifted and slightly larger
+
     vVis = smoothstep(0.02, 0.45, local);
+    vLit = lit;
     vFly = 1.0 - settle;
 
     // ---- light: soft pink key, champagne rim, low ambient
@@ -95,6 +108,8 @@ const vertex = /* glsl */ `
     vec3 base = iColor.rgb;
     vColor = base * (0.28 + 0.8 * diff) * vec3(1.0, 0.95, 0.97)
            + vec3(1.0, 0.86, 0.62) * rim * 0.12 * (0.3 + dot(base, vec3(0.33)));
+    float shimmer = 1.0 + 0.1 * sin(uTime * 1.8 + seed * 40.0);
+    vColor = mix(vColor * mix(1.0, 0.4, uFocus), vec3(1.0, 0.86, 0.6) * 1.3 * shimmer, lit);
     if (wp.y < 0.0) vVis = 0.0;
 
     gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
@@ -107,7 +122,7 @@ const fragHead = /* glsl */ `
   varying vec2 vUv;
   varying vec4 vRect;
   varying vec3 vColor;
-  varying float vVis, vFly;
+  varying float vVis, vFly, vLit;
   vec2 atlasUv() {
     float x = gl_FrontFacing ? vUv.x : 1.0 - vUv.x;   // readable from behind as well
     return vec2(mix(vRect.x, vRect.z, x), mix(vRect.y, vRect.w, vUv.y));
@@ -135,8 +150,9 @@ export const solidFragment = fragHead + /* glsl */ `
 export const glowVertex = vertex
 export const glowFragment = fragHead + /* glsl */ `
   void main() {
-    if (vFly < 0.01 || vVis < 0.01) discard;
+    float strength = max(vFly * 0.35, vLit * 0.22);
+    if (strength < 0.004 || vVis < 0.01) discard;
     float halo = texture2D(uMap, atlasUv(), 2.5).a;
-    gl_FragColor = vec4(vColor * halo * vFly * vVis * 0.35, 1.0);
+    gl_FragColor = vec4(vColor * halo * strength * vVis, 1.0);
   }
 `
