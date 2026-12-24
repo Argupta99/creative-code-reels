@@ -4,6 +4,10 @@ Source code for the creative-coding reels on **Arpita Tech AI** (Instagram).
 
 Many of you asked for the code after copying it from the PDF didn't work (PDFs add line numbers and break the indentation). Here it is, clean and ready to run.
 
+## 🦋 Floating flower garden — [floating-flower-garden](./floating-flower-garden)
+
+A heart-shaped flower garden at night: white border, colourful inside, every flower blinking like a fairy light, butterflies flying above, and a camera that spirals down from the sky. Pick a photo and the flowers float together into it. three.js, one `index.html`. Run it with `npm start` inside the folder, then open http://localhost:5173.
+
 ## 🌸 Golden gypsophila — [gypsophila-golden](./gypsophila-golden)
 
 A bunch of baby's breath grown in code: a stem rises from a glossy black floor, branches split, tiny pink, lilac and white flowers open from the bottom up in one golden light, with a reflection, golden pollen and a slow 360° turn. three.js, one `index.html`. Run it with `npm start` inside the folder, then open http://localhost:5173.
