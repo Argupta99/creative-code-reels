@@ -1,6 +1,0 @@
-{
-  "name": "floating-flower-garden",
-  "private": true,
-  "description": "A heart-shaped flower garden at night: flowers blink like fairy lights, butterflies fly above, the camera spirals down, and the flowers float into your photo. By @arpita_techai",
-  "scripts": { "start": "npx --yes serve -l 5173 ." }
-}
