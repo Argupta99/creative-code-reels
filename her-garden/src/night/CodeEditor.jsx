@@ -39,9 +39,11 @@ pts.forEach((p, i) => firefly[i].target = p);
 hearts.forEach(h => h.points = heartCurve(64));
 // shader: wander -> curl -> land, leaving a trail
 pos = mix(wander(t), target, g) + curl * sin(g * PI);` },
-  { file: 'for-her.js', t0: 17.8, t1: 19.4, code: `garden.neverWilts = true;
-
-// comment AAYU for the full code` },
+  { file: 'for-her.js', t0: 17.8, t1: 19.8, code: `garden.neverWilts = true;
+const yearlyRenewal = "2027";
+const loveNote = "Our relationship has officially auto-renewed for 2027.";
+const promise = "You are stuck with me!";
+console.log("LOVEEEEE UHHHH !! ❤️");` },
 ]
 const KW = /^(const|let|for|of|return|float|vec2|vec3|vec4|if|else|new|true)$/
 function tokens(src) {
