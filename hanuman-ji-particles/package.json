@@ -1,0 +1,6 @@
+{
+  "name": "hanuman-ji-particles",
+  "private": true,
+  "description": "Hanuman ji in 190,000 particles: a comet falls and the murti builds itself slowly, part by part. Part 1 of 2 (open 40%). By @arpita_techai",
+  "scripts": { "start": "npx --yes serve -l 5173 ." }
+}
