@@ -4,6 +4,10 @@ Source code for the creative-coding reels on **Arpita Tech AI** (Instagram).
 
 Many of you asked for the code after copying it from the PDF didn't work (PDFs add line numbers and break the indentation). Here it is, clean and ready to run.
 
+## 🌹 Rose strings · what loving you sounds like — [rose-strings](./rose-strings)
+
+A dry rose with strings of words hanging below it. Pull a string and it rings, its words turn red, and the rose opens a little more. Put your own lines on the strings and play your own tune. One `index.html`, no install: just double-click it.
+
 ## 🙏 Hanuman ji · 190,000 particles (Part 1) — [hanuman-ji-particles](./hanuman-ji-particles)
 
 A comet falls out of the dark and 1,90,000 golden particles build Hanuman ji slowly, part by part, from the aasan up to the raam naam. This is the open 40%; the halo, colour scan, face focus, painting reveal and the live code panel are Part 2 (comment **HANUMAN** on the reel). three.js, one `index.html`. Run it with `npm start` inside the folder, then open http://localhost:5173.
