@@ -4,6 +4,10 @@ Source code for the creative-coding reels on **Arpita Tech AI** (Instagram).
 
 Many of you asked for the code after copying it from the PDF didn't work (PDFs add line numbers and break the indentation). Here it is, clean and ready to run.
 
+## 🧩 wrap of 2026 · your year, built tile by tile — [wrap-of-2026](./wrap-of-2026)
+
+All your photos of the year become tiny 3D tiles that land on the beats of your song, one by one, until the whole wall turns into you. Python + ModernGL. Run `pip install -r requirements.txt` then `python wrap2026.py --photos my_photos/ --face me.jpg --music song.mp3` inside the folder.
+
 ## 🌄 Every light was waiting for you · a valley in Python — [every-light-valley](./every-light-valley)
 
 A glowing sunset valley built entirely in code: fall through pink clouds, glide down a winding river that mirrors the sky, over golden lotus, cherry trees, 72,000 flowers and rising lanterns. Python + ModernGL. Run `pip install -r requirements.txt` then `python main.py` inside the folder.
