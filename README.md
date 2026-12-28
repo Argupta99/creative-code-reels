@@ -4,6 +4,10 @@ Source code for the creative-coding reels on **Arpita Tech AI** (Instagram).
 
 Many of you asked for the code after copying it from the PDF didn't work (PDFs add line numbers and break the indentation). Here it is, clean and ready to run.
 
+## 🌄 Every light was waiting for you · a valley in Python — [every-light-valley](./every-light-valley)
+
+A glowing sunset valley built entirely in code: fall through pink clouds, glide down a winding river that mirrors the sky, over golden lotus, cherry trees, 72,000 flowers and rising lanterns. Python + ModernGL. Run `pip install -r requirements.txt` then `python main.py` inside the folder.
+
 ## 🌹 Rose strings · what loving you sounds like — [rose-strings](./rose-strings)
 
 A dry rose with strings of words hanging below it. Pull a string and it rings, its words turn red, and the rose opens a little more. Put your own lines on the strings and play your own tune. One `index.html`, no install: just double-click it.
