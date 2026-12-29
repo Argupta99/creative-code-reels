@@ -23,9 +23,10 @@ You need `ffmpeg` installed for the video.
 
 ## How it works
 
-- **The mosaic:** every photo is cut into many square crops. For each of the 3,618 cells of the wall (54 × 67), the crop whose colours best match that part of your face is picked (LAB colour distance), with a penalty so the same memory doesn't repeat next to itself.
+- **The mosaic:** every photo is cut into many square crops. For each of the 3,618 cells of the wall (54 × 67), the crop whose colours best match that part of your face is picked (LAB colour distance), with a penalty so the same memory doesn't repeat next to itself, and every photo gets a fair share of the wall: flowers, skies and friends, not just selfies.
 - **The beat:** `librosa` finds the beats of your song. The first tiles land one per beat, then more per beat, and the four strongest beats throw a whole burst.
 - **The 3D tiles:** one cube mesh drawn 3,618 times (instancing). The vertex shader flies each tile in, spinning, and lands it at its own depth; a golden edge and a landing flash are done in the fragment shader.
+- **Real photos first:** while the wall is building every tile shows its actual photo, so you can see each memory. Only as the wall settles do the tiles blend toward the face.
 - **The camera** starts right at the first tiles and pulls back as the wall grows, then faces it square-on for the reveal.
 - **The background** is a midnight-teal to plum dream: light beams, gold and rose bokeh, stars.
 

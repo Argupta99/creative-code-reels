@@ -78,22 +78,26 @@ def build_mosaic(photos, face, seed=2026):
     cell = cv2.resize(target, (CW, CH), interpolation=cv2.INTER_AREA).astype("f4")
     clab, tlab = to_lab(mean), to_lab(cell.reshape(-1, 3)).reshape(CH, CW, 3)
     used = np.zeros(len(crops)); pick = -np.ones((CH, CW), int)
+    photo_of = np.array([c[0] for c in crops]); used_photo = np.zeros(len(photos))
     order = [(j, i) for j in range(CH) for i in range(CW)]; rng.shuffle(order)
     for j, i in order:
         d = np.sum((clab - tlab[j, i]) ** 2, 1) + used * 180.0            # colour match, and don't repeat a tile too often
+        d += used_photo[photo_of] * 90.0                                   # every memory gets its fair share of the wall
         for dj in (-1, 0, 1):
             for di in (-1, 0, 1):                                          # never the same tile next to itself
                 jj, ii = j + dj, i + di
                 if 0 <= jj < CH and 0 <= ii < CW and pick[jj, ii] >= 0:
                     d[pick[jj, ii]] += 4000
-        k = int(np.argmin(d)); pick[j, i] = k; used[k] += 1
-    atlas = np.zeros((CH * TS, CW * TS, 3), "f4")
+        k = int(np.argmin(d)); pick[j, i] = k; used[k] += 1; used_photo[photo_of[k]] += 1
+    atlas = np.zeros((CH * TS, CW * TS, 3), "f4"); raw = np.zeros_like(atlas)
     for j in range(CH):
         for i in range(CW):
             t = cut(photos, crops[pick[j, i]], TS).astype("f4")
-            atlas[j * TS:(j + 1) * TS, i * TS:(i + 1) * TS] = t + (cell[j, i] - mean[pick[j, i]]) * 0.5   # nudge toward the face
+            raw[j * TS:(j + 1) * TS, i * TS:(i + 1) * TS] = np.power(t / 255, 0.78) * 1.06 * 255   # the real photo, a bit brighter
+            atlas[j * TS:(j + 1) * TS, i * TS:(i + 1) * TS] = t + (cell[j, i] - mean[pick[j, i]]) * 0.5   # nudged toward the face
     big = cv2.resize(target, (CW * TS, CH * TS), interpolation=cv2.INTER_AREA)
-    return np.clip(atlas, 0, 255).astype("u1"), big
+    u8 = lambda a: np.clip(a, 0, 255).astype("u1")
+    return u8(atlas), u8(raw), big
 
 
 # ───────────────────────────── the beat ─────────────────────────────
@@ -169,7 +173,7 @@ void main(){
 }"""
 TILE_FS = """
 #version 330
-uniform sampler2D atlas, targ; uniform float ov;
+uniform sampler2D atlas, targ, raw; uniform float ov, tk;
 in vec3 wn; in vec3 lp; in vec2 uv; in float front, age;
 out vec4 o;
 void main(){
@@ -177,12 +181,12 @@ void main(){
   float dif = 0.55 + 0.45*max(dot(N, L), 0.);
   vec3 col;
   if (front > 0.5){
-    col = mix(texture(atlas, uv).rgb, texture(targ, uv).rgb, ov);
+    col = mix(mix(texture(raw, uv).rgb, texture(atlas, uv).rgb, tk), texture(targ, uv).rgb, ov);   // real photos while building, the face at the end
     vec2 g = min(lp.xy, 1.-lp.xy);
     col *= mix(0.74, 1.0, smoothstep(0.0, 0.06, min(g.x, g.y)));
     col *= mix(dif, 1.0, 0.6);
   } else {
-    col = textureLod(atlas, uv, 5.).rgb * 0.33 * dif + vec3(0.02,0.02,0.05);
+    col = textureLod(raw, uv, 5.).rgb * 0.38 * dif + vec3(0.02,0.02,0.05);
     float e = (abs(N.x) > 0.5) ? min(lp.y, 1.-lp.y) : min(lp.x, 1.-lp.x);
     col += vec3(1.0, 0.8, 0.45) * smoothstep(0.06, 0.0, e) * 0.25;           // a golden edge on every tile
   }
@@ -257,7 +261,7 @@ def bloom(a, thresh=190, sigma=22, strength=0.5):
 class Wrap:
     def __init__(self, photos, face, music, seconds):
         self.T = seconds
-        atlas, target = build_mosaic(photos, face)
+        atlas, raw, target = build_mosaic(photos, face)
         beats, self.hits = find_beats(music, seconds)
         self.t_flat = seconds - 4.0
         eye = (int(CH * 0.36), int(CW * 0.6))                   # the build starts near her eye
@@ -271,7 +275,7 @@ class Wrap:
             t = ctx.texture((a.shape[1], a.shape[0]), 3, np.ascontiguousarray(a[::-1]).tobytes())
             t.build_mipmaps(); t.filter = (moderngl.LINEAR_MIPMAP_LINEAR, moderngl.LINEAR); t.anisotropy = 16
             return t
-        self.ta, self.tt = tex(atlas), tex(target)
+        self.ta, self.tt, self.tr = tex(atlas), tex(target), tex(raw)
         inst = []
         for j in range(CH):
             for i in range(CW):
@@ -311,8 +315,9 @@ class Wrap:
         p = self.prog
         p["vp"].write(vp.T.tobytes()); p["t"].value = t
         p["flatk"].value = eio((t - self.t_flat) / 0.75)                       # the wall settles flat...
-        p["ov"].value = 0.4 * sstep(self.t_flat + 0.4, self.t_flat + 1.8, t)    # ...and becomes the face
-        p["atlas"].value = 0; p["targ"].value = 1; self.ta.use(0); self.tt.use(1)
+        p["tk"].value = sstep(self.t_flat - 1.0, self.t_flat + 0.5, t)
+        p["ov"].value = 0.48 * sstep(self.t_flat + 0.4, self.t_flat + 1.8, t)   # ...and becomes the face
+        p["atlas"].value = 0; p["targ"].value = 1; p["raw"].value = 2; self.ta.use(0); self.tt.use(1); self.tr.use(2)
         self.vao.render(moderngl.TRIANGLES, instances=CW * CH)
         self.ctx.copy_framebuffer(self.fbo, self.ms)
         rgba = np.frombuffer(self.fbo.color_attachments[0].read(), "u1").reshape(H, W, 4)[::-1].astype("f4")
