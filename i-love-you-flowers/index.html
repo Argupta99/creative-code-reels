@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I love you, in flowers · @arpita_techai</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: system-ui, sans-serif; }
+  canvas { display: block; }
+  #replay { position: fixed; left: 12px; top: 12px; background: #1c0a0f; color: #ffc9bd; border: 1px solid #5c2834; border-radius: 8px; padding: 7px 12px; font-size: 13px; cursor: pointer; }
+  #credit { position: fixed; right: 12px; bottom: 10px; color: #ffe4dc; font-size: 12px; opacity: .55; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+</head>
+<body>
+<button id="replay">🌺 Play again</button>
+<div id="credit">made by @arpita_techai</div>
+<script type="module">
+// I LOVE YOU written with 3,711 flowers. One flower glows on top; the camera rises, looks down and falls into it,
+// and inside it I LOVE YOU is waiting again. by @arpita_techai
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { LILY, LILY_THREADS, PETALS, CROWN, cluster, rand } from './flowers.js';
+
+// ---------- PART 1: change these ----------
+const SECONDS = 11;            // one full loop
+const FLOWER_SIZE = .092;
+const GLOW = .28;
+const COLOURS = {              // [base, middle, tip] of each flower, as red, green, blue
+  red:   [[.10, .004, .018], [.62, .022, .055], [1.25, .16, .14]],
+  pink:  [[.16, .02, .05],   [.80, .10, .17],   [1.4, .50, .42]],
+  pearl: [[.30, .12, .09],   [1.05, .66, .50],  [1.8, 1.35, 1.05]],
+  wine:  [[.02, .002, .007], [.12, .008, .02],  [.30, .04, .05]],
+  glow:  [[.70, .07, .07],   [1.45, .62, .46],  [2.3, 1.70, 1.35]],
+  gold:  [[.9, .25, .18],    [1.7, 1.05, .75],  [2.4, 1.9, 1.4]],
+};
+// the camera: t = when (0..1 of the loop), y = height it looks at, far = distance, tilt = 0 front, 90 straight down
+const CAMERA = [
+  { t: 0,   y: -1.4, far: 11,  tilt: 4 },
+  { t: .09, y: -1.4, far: 11,  tilt: 4 },
+  { t: .20, y: -.4,  far: 7,   tilt: 34 },
+  { t: .30, y: .1,   far: 3.2, tilt: 84 },
+  { t: .37, y: 0,    far: .1,  tilt: 90 },
+  { t: .45, y: -3,   far: 0,   tilt: 90 },      // inside the flower
+  { t: .53, y: -16,  far: 13,  tilt: 80 },      // the next one comes closer
+  { t: .64, y: -16.6, far: 11.5, tilt: 34 },
+  { t: .74, y: -17.4, far: 11, tilt: 6 },
+  { t: 1,   y: -17.4, far: 11, tilt: 4 },
+];
+const DEEP = -16;              // how far down the next I LOVE YOU is
+
+// ---------- PART 2: the picture ----------
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = .78;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, .02, 80);
+scene.background = new THREE.Color(.004, .001, .002);
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(4, 4), GLOW, .7, .7));
+composer.addPass(new OutputPass());
+let wide = 1;
+function resize() {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  wide = Math.max(1, .78 / camera.aspect);      // step back on narrow screens so every letter fits
+  renderer.setSize(innerWidth, innerHeight); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
+}
+addEventListener('resize', resize); resize();
+
+// ---------- PART 3: the glowing flower ----------
+function glowingFlower() {
+  const g = new THREE.Group(), one = [{ p: [0, 0, 0], n: [0, 1, 0], s: .8, k: 1 }];
+  g.add(cluster(PETALS, 12, COLOURS.glow, one, { edge: .8, sway: .03 }), cluster(CROWN, 10, COLOURS.gold, one, { edge: 0, sway: .035 }));
+  return g;
+}
+
+// ---------- PART 4: the letters. words.json holds the place (p) and the direction (n) of every flower ----------
+const sun = new THREE.Vector3(-.45, .62, .64).normalize();
+function letters(data) {
+  const r = rand(11), kinds = { red: [], pink: [], pearl: [], wine: [] }, g = new THREE.Group();
+  for (let i = 0; i < data.p.length; i += 3) {
+    const p = data.p.slice(i, i + 3), n = data.n.slice(i, i + 3), e = r();
+    const kind = e < .035 ? 'pearl' : e < .17 ? 'pink' : e < .27 ? 'wine' : 'red';
+    const light = .075 + .95 * Math.max(0, n[0] * sun.x + n[1] * sun.y + n[2] * sun.z);
+    kinds[kind].push({
+      p, n: n.map(x => x + (r() - .5) * .55),
+      s: FLOWER_SIZE * (.8 + .5 * r()) * (kind === 'pearl' ? 1.25 : 1),
+      k: light * (.8 + .4 * r()),
+      d: Math.min(1, Math.max(0, .25 - p[1]) / 4.6 + r() * .05),      // higher flowers get the light first
+    });
+  }
+  for (const k in kinds) g.add(cluster(LILY, 5, COLOURS[k], kinds[k]), cluster(LILY_THREADS, 4, [COLOURS[k][1], COLOURS[k][2], [2.6, 1.7, .6]], kinds[k], { edge: 0 }));
+  return g;
+}
+
+// ---------- PART 5: the way down, a ring of flowers under the glowing one ----------
+function wayDown() {
+  const r = rand(12), items = [];
+  for (let i = 0; i < 1500; i++) {
+    const f = r(), a = r() * 6.283, far = .35 + 1.7 * Math.pow(f, .6);
+    items.push({ p: [Math.cos(a) * far, -.15 - f * 8, Math.sin(a) * far], n: [-Math.cos(a), .8, -Math.sin(a)], s: .1 + .16 * r(), k: .5 * (1 - f) + .06 });
+  }
+  const g = new THREE.Group();
+  g.add(cluster(LILY, 5, COLOURS.red, items), cluster(LILY_THREADS, 4, COLOURS.gold, items, { edge: 0 }));
+  return g;
+}
+
+// ---------- PART 6: play ----------
+const smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+// a smooth curve through the CAMERA points
+function at(key, t) {
+  let i = 0; while (i < CAMERA.length - 2 && t > CAMERA[i + 1].t) i++;
+  const a = CAMERA[i], b = CAMERA[i + 1], slope = j => { const l = CAMERA[j - 1], c = CAMERA[j], n = CAMERA[j + 1]; if (!l || !n) return 0; const s = (c[key] - l[key]) / (c.t - l.t), e = (n[key] - c[key]) / (n.t - c.t); return s * e <= 0 ? 0 : 2 * s * e / (s + e); };
+  const h = b.t - a.t, u = (t - a.t) / h, u2 = u * u, u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * a[key] + (u3 - 2 * u2 + u) * h * slope(i) + (3 * u2 - 2 * u3) * b[key] + (u3 - u2) * h * slope(i + 1);
+}
+const data = await (await fetch('words.json')).json();
+const words = letters(data), flower = [glowingFlower(), glowingFlower()], shaft = wayDown();
+flower[1].position.y = DEEP;
+scene.add(words, ...flower, shaft);
+let start = performance.now();
+document.getElementById('replay').onclick = () => { start = performance.now(); };
+
+function draw(seconds) {
+  const t = (seconds % SECONDS) / SECONDS, inside = t > .42;
+  words.position.y = inside ? DEEP : 0;                       // the same letters wait below
+  words.visible = t < .36 || inside; flower[0].visible = t < .38; flower[1].visible = t > .33; shaft.visible = t > .3 && t < .465;
+  const light = inside ? smooth(.70, .86, t) * 1.08 : 1.08;
+  scene.traverse(o => { if (o.material) o.material.uniforms.time.value = seconds; });
+  words.children.forEach(m => { m.material.uniforms.light.value = light; });
+  const a = at('tilt', t) * Math.PI / 180, far = at('far', t) * (1 + (wide - 1) * Math.cos(a)), y = at('y', t);
+  camera.position.set(0, y + far * Math.sin(a), far * Math.cos(a));
+  camera.up.set(0, Math.cos(a), -Math.sin(a));
+  camera.lookAt(0, camera.position.y - Math.sin(a), camera.position.z - Math.cos(a));
+  composer.render();
+}
+renderer.setAnimationLoop(() => { draw((performance.now() - start) / 1000); });
+</script>
+</body>
+</html>

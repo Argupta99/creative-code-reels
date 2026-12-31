@@ -1,0 +1,6 @@
+{
+  "name": "i-love-you-flowers",
+  "private": true,
+  "description": "I LOVE YOU written with 3,711 flowers in 3D. One flower glows, the camera rises and falls into it, and I LOVE YOU is waiting inside. By @arpita_techai",
+  "scripts": { "start": "npx --yes serve -l 5173 ." }
+}
