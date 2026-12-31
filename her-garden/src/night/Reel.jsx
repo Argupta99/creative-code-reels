@@ -127,11 +127,12 @@ export function ReelOverlay() {
       <div id="r-clock" style={{ position: 'absolute', top: 60, left: 0, right: 0, font: '600 15px Manrope', letterSpacing: 5, opacity: 0, textShadow: '0 1px 8px rgba(0,0,0,.4)' }} />
       <div id="r-shade" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 520, background: 'linear-gradient(rgba(45,18,4,.42), rgba(45,18,4,.18) 55%, transparent)', opacity: 0 }} />
       <div id="r-title" style={{ position: 'absolute', top: 150, left: 40, right: 40, textShadow: sh, opacity: 0 }}>
-        <div style={{ font: '600 15px Manrope', letterSpacing: 6, opacity: 0.9, marginBottom: 14 }}>POV</div>
-        <div style={{ font: '600 50px/1.02 "Cormorant Garamond"' }}>she loves flowers…</div>
-        <div style={{ font: 'italic 500 31px/1.15 "Cormorant Garamond"', marginTop: 12 }}>so I coded her a garden<br />that never wilts</div>
+        <div style={{ font: '600 15px Manrope', letterSpacing: 6, opacity: 0.9, marginBottom: 14 }}>A LITTLE WORLD FOR AAYU</div>
+        <div style={{ font: '600 50px/1.02 "Cormorant Garamond"' }}>Aayu loves flowers…</div>
+        <div style={{ font: 'italic 500 31px/1.15 "Cormorant Garamond"', marginTop: 12 }}>so Krishna made her a garden<br />that never wilts ❤️</div>
       </div>
-      <div id="r-wm" style={{ position: 'absolute', bottom: CODE ? 22 : 300, left: 0, right: 0, font: '600 17px Manrope', letterSpacing: 1.5, color: 'rgba(255,255,255,.62)', textShadow: '0 1px 6px rgba(0,0,0,.35)' }}>@arpita_techai</div>
+      <div id="r-love-note" style={{ position: 'absolute', left: 22, right: 22, bottom: CODE ? 76 : '17%', font: '500 22px/1.25 "Cormorant Garamond"', color: '#fff5eb', textShadow: '0 2px 16px rgba(20,8,28,.8)', opacity: 0, whiteSpace: 'normal' }}>Our relationship has officially auto-renewed for 2027.<br />You&apos;re stuck with me! ❤️<br /><span style={{ font: '600 17px Manrope', letterSpacing: 2 }}>LOVEEEEE UHHHH !!</span></div>
+      <div id="r-wm" style={{ position: 'absolute', bottom: CODE ? 22 : 300, left: 0, right: 0, font: '600 17px Manrope', letterSpacing: 1.5, color: 'rgba(255,255,255,.62)', textShadow: '0 1px 6px rgba(0,0,0,.35)' }}>Made with love by Krishna ❤️ · @arpita_techai</div>
     </div>
   )
 }
@@ -143,4 +144,5 @@ export function updateOverlay(t) {
   $('r-clock').textContent = `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}  ${t < 10 ? '☀' : '☾'}`
   $('r-clock').style.opacity = sm(5, 6, t) * 0.85 * (1 - sm(15.5, 16.5, t))
   $('r-title').style.opacity = $('r-shade').style.opacity = sm(0.05, 0.45, t) * (1 - sm(5.2, 6.0, t))
+  if ($('r-love-note')) $('r-love-note').style.opacity = sm(18.0, 18.6, t) * (1 - sm(19.75, 20, t))
 }
