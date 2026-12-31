@@ -139,7 +139,8 @@ export function pack(words, rnd) {
     const a = rnd() * Math.PI * 2, el = (rnd() - 0.35) * 1.1, rad = 1.4 + rnd() * 2.8
     at.iFrom.set([Math.cos(a) * Math.cos(el) * rad, Math.sin(el) * rad, Math.sin(a) * Math.cos(el) * rad, w.delay], i * 4)
     at.iColor.set([w.color.r, w.color.g, w.color.b, rnd()], i * 4)
-    at.iMeta.set([w.comp, w.open ?? 0, w.sway ?? 0, w.aux ?? 0], i * 4)
+    // iMeta.w is the phrase id (index into languageData.json), used to light up one language
+    at.iMeta.set([w.comp, w.open ?? 0, w.sway ?? 0, w.ph.id], i * 4)
   })
   return at
 }
