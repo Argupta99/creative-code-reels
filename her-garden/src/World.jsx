@@ -9,8 +9,8 @@ import Butterflies from './creatures/Butterflies'
 import Rabbits from './creatures/Rabbits'
 import CameraDirector from './camera/CameraDirector'
 import { windUniforms } from './shaders/wind'
-import { live } from './store'
-import { REEL, reel, tod } from './night/tod'
+import { live, useValley } from './store'
+import { REEL, reel, tod, MOON } from './night/tod'
 import { NightGrade } from './night/NightGrade'
 import Fireflies from './night/Fireflies'
 import NightFlowers from './night/NightFlowers'
@@ -26,16 +26,46 @@ const QUALITY = {
   high: { flowers: 1, grass: 140000, sprites: 380000, leaves: 240000, butterflies: 24, shadows: 2048, dof: true },
 }
 
+const DAY_SUN = SUN.clone()
+const DAY_FOG = FOG.color.clone()
+const NIGHT_FOG = new THREE.Color('#7a7f96')
+const DAY_HEMISPHERE = new THREE.Color('#ffd9b4')
+const NIGHT_HEMISPHERE = new THREE.Color('#7384bd')
+const DAY_GROUND = new THREE.Color('#4f6a2a')
+const NIGHT_GROUND = new THREE.Color('#1d2b48')
+
 function Clock() {
-  useFrame((_, dt) => {
+  useFrame(({ scene }, dt) => {
     live.time = REEL ? 40 + reel.t : live.time + Math.min(dt, 0.05)   // reel mode: time comes from the frame number
     windUniforms.uTime.value = live.time
-    if (REEL) updateOverlay(reel.t)
+    if (REEL) {
+      updateOverlay(reel.t)
+    } else {
+      const targetNight = useValley.getState().night ? 1 : 0
+      tod.uNight.value = THREE.MathUtils.damp(tod.uNight.value, targetNight, 1.2, dt)
+      tod.uDusk.value = 0
+      if (targetNight) tod.uBloomT.value += dt
+      else if (tod.uNight.value < 0.02) tod.uBloomT.value = 0
+      SUN.copy(DAY_SUN).lerp(MOON, tod.uNight.value).normalize()
+      FOG.color.copy(DAY_FOG).lerp(NIGHT_FOG, tod.uNight.value)
+      if (scene.fog) scene.fog.color.copy(FOG.color)
+    }
   }, -10)
   return null
 }
 
 const SUNSET_C = new THREE.Color('#ff7a4a'), MOON_C = new THREE.Color('#bcd0ff')
+function Hemisphere() {
+  const light = useRef()
+  useFrame(() => {
+    const n = tod.uNight.value
+    light.current.color.copy(DAY_HEMISPHERE).lerp(NIGHT_HEMISPHERE, n)
+    light.current.groundColor.copy(DAY_GROUND).lerp(NIGHT_GROUND, n)
+    light.current.intensity = THREE.MathUtils.lerp(1.05, 0.38, n)
+  })
+  return <hemisphereLight ref={light} args={[DAY_HEMISPHERE, DAY_GROUND, 1.05]} />
+}
+
 /** warm sun whose shadow frustum follows the camera (rabbits and butterflies cast soft shadows) */
 function Sun({ mapSize }) {
   const light = useRef()
@@ -67,7 +97,7 @@ export default function World({ quality = 'high' }) {
       <Clock />
       <SpriteScale />
       <fog attach="fog" args={[FOG.color, FOG.near, FOG.far]} />
-      <hemisphereLight args={['#ffd9b4', '#4f6a2a', 1.05]} />
+      <Hemisphere />
       <Sun mapSize={q.shadows} />
       <Sky />
       <Clouds />
